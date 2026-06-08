@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LibraManager</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink: #1a1209;
+    --parchment: #f5efe4;
+    --cream: #faf6ee;
+    --gold: #c9973a;
+    --gold-light: #e8c47a;
+    --rust: #8b3a2a;
+    --sage: #4a6741;
+    --muted: #8a7e6e;
+    --card-bg: #fffdf7;
+    --border: #ddd3be;
+    --shadow: 0 4px 24px rgba(26,18,9,0.10);
+    --radius: 2px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 80% 0%, rgba(201,151,58,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 0% 100%, rgba(74,103,65,0.07) 0%, transparent 55%);
+  }
+  header {
+    background: var(--ink);
+    color: var(--parchment);
+    padding: 0 2.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 68px;
+    border-bottom: 3px solid var(--gold);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 900; letter-spacing: 0.04em; color: var(--gold-light); }
+  .logo span { color: var(--parchment); font-weight: 400; }
+  nav { display: flex; gap: 0.25rem; }
+  nav button {
+    background: none; border: none; color: var(--muted);
+    font-family: 'DM Mono', monospace; font-size: 0.78rem; letter-spacing: 0.08em;
+    padding: 0.45rem 1.1rem; cursor: pointer; border-radius: var(--radius);
+    text-transform: uppercase; transition: color 0.2s, background 0.2s;
+  }
+  nav button:hover { color: var(--gold-light); }
+  nav button.active { background: rgba(201,151,58,0.15); color: var(--gold-light); border: 1px solid rgba(201,151,58,0.3); }
+  main { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .page-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .page-title { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 700; color: var(--ink); line-height: 1; }
+  .page-subtitle { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.35rem; }
+  .toolbar { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .search-box {
+    flex: 1; min-width: 200px;
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.55rem 1rem; font-family: 'DM Mono', monospace; font-size: 0.82rem; color: var(--ink);
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--gold); }
+  .search-box::placeholder { color: var(--muted); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.55rem 1.2rem; font-family: 'DM Mono', monospace; font-size: 0.78rem;
+    letter-spacing: 0.06em; border-radius: var(--radius); cursor: pointer; border: none;
+    text-transform: uppercase; font-weight: 500; transition: all 0.18s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--gold); color: var(--ink); }
+  .btn-primary:hover { background: var(--gold-light); }
+  .btn-danger { background: transparent; color: var(--rust); border: 1px solid var(--rust); }
+  .btn-danger:hover { background: var(--rust); color: white; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+  .table-wrap { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 600px; }
+  thead { background: var(--ink); color: var(--gold-light); }
+  th { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.9rem 1.1rem; text-align: left; font-weight: 500; }
+  td { padding: 0.85rem 1.1rem; font-size: 0.82rem; color: var(--ink); border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(201,151,58,0.04); }
+  .badge { display: inline-block; padding: 0.2rem 0.6rem; font-size: 0.68rem; letter-spacing: 0.06em; border-radius: 20px; font-weight: 500; }
+  .badge-id { background: rgba(26,18,9,0.07); color: var(--muted); }
+  .badge-cat { background: rgba(74,103,65,0.12); color: var(--sage); }
+  .actions { display: flex; gap: 0.4rem; }
+  .empty-state { text-align: center; padding: 3.5rem 2rem; color: var(--muted); }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty-state p { font-size: 0.82rem; letter-spacing: 0.04em; }
+  .loading { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #toast-container { position: fixed; bottom: 2rem; right: 2rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 9999; }
+  .toast { background: var(--ink); color: var(--parchment); padding: 0.75rem 1.25rem; font-family: 'DM Mono', monospace; font-size: 0.78rem; border-left: 3px solid var(--gold); box-shadow: 0 8px 32px rgba(0,0,0,0.25); animation: slideIn 0.25s ease, fadeOut 0.35s 2.5s ease forwards; max-width: 320px; }
+  .toast.error { border-left-color: var(--rust); }
+  .toast.success { border-left-color: var(--sage); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+  @keyframes fadeOut { to { opacity: 0; transform: translateX(100%); } }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(26,18,9,0.55); backdrop-filter: blur(2px); z-index: 500; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--cream); border: 1px solid var(--border); border-top: 3px solid var(--gold); box-shadow: 0 24px 64px rgba(26,18,9,0.25); padding: 2rem 2.25rem; width: 100%; max-width: 480px; animation: modalIn 0.22s ease; max-height: 90vh; overflow-y: auto; }
+  @keyframes modalIn { from { transform: translateY(-16px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+  .modal h2 { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 1.5rem; color: var(--ink); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .form-group { margin-bottom: 1.1rem; }
+  .form-group label { display: block; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; }
+  .form-group input, .form-group select {
+    width: 100%; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.6rem 0.9rem; font-family: 'DM Mono', monospace; font-size: 0.83rem; color: var(--ink);
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.75rem; }
+  .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card { background: var(--card-bg); border: 1px solid var(--border); padding: 1.25rem 1.5rem; box-shadow: var(--shadow); }
+  .stat-label { font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--ink); line-height: 1; }
+  .stat-accent { color: var(--gold); }
+  .confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(26,18,9,0.55); backdrop-filter: blur(2px); z-index: 600; align-items: center; justify-content: center; }
+  .confirm-overlay.open { display: flex; }
+  .confirm-box { background: var(--cream); border: 1px solid var(--border); border-top: 3px solid var(--rust); padding: 1.75rem 2rem; width: 360px; animation: modalIn 0.2s ease; }
+  .confirm-box h3 { font-family: 'Playfair Display', serif; font-size: 1.15rem; margin-bottom: 0.6rem; }
+  .confirm-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.5rem; }
+  .confirm-actions { display: flex; gap: 0.75rem; justify-content: flex-end; }
+  .authors-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chip { background: rgba(201,151,58,0.12); color: var(--gold); border: 1px solid rgba(201,151,58,0.3); padding: 0.15rem 0.55rem; font-size: 0.68rem; border-radius: 20px; }
+  @media (max-width: 640px) {
+    header { padding: 0 1rem; }
+    .logo { font-size: 1.2rem; }
+    nav button { padding: 0.4rem 0.7rem; font-size: 0.7rem; }
+    main { padding: 1.5rem 1rem; }
+    .page-title { font-size: 1.5rem; }
+    th, td { padding: 0.65rem 0.75rem; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Libra<span>Manager</span></div>
+  <nav>
+    <button class="active" onclick="showSection('books', this)">📚 Βιβλία</button>
+    <button onclick="showSection('authors', this)">✒️ Συγγραφείς</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- BOOKS -->
+  <section id="section-books" class="section active">
+    <div class="stats-bar" id="books-stats"></div>
+    <div class="page-header">
+      <div>
+        <div class="page-title">Βιβλία</div>
+        <div class="page-subtitle">Διαχείριση συλλογής</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAddBook()">＋ Νέο βιβλίο</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" type="text" placeholder="Αναζήτηση τίτλου, ISBN, κατηγορίας..." id="book-search" oninput="filterBooks()"/>
+      <button class="btn btn-ghost" onclick="loadBooks()">↻ Ανανέωση</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Τίτλος</th>
+            <th>ISBN</th>
+            <th>Κατηγορία</th>
+            <th>Έτος</th>
+            <th>Συγγραφείς</th>
+            <th>Ενέργειες</th>
+          </tr>
+        </thead>
+        <tbody id="books-tbody">
+          <tr><td colspan="7"><div class="loading"><span class="spinner"></span>Φόρτωση...</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- AUTHORS -->
+  <section id="section-authors" class="section">
+    <div class="stats-bar" id="authors-stats"></div>
+    <div class="page-header">
+      <div>
+        <div class="page-title">Συγγραφείς</div>
+        <div class="page-subtitle">Διαχείριση αρχείου</div>
+      </div>
+      <button class="btn btn-primary" onclick="openAddAuthor()">＋ Νέος συγγραφέας</button>
+    </div>
+    <div class="toolbar">
+      <input class="search-box" type="text" placeholder="Αναζήτηση ονόματος, εθνικότητας..." id="author-search" oninput="filterAuthors()"/>
+      <button class="btn btn-ghost" onclick="loadAuthors()">↻ Ανανέωση</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Όνομα</th>
+            <th>Εθνικότητα</th>
+            <th>Ημ. Γέννησης</th>
+            <th>Ενέργειες</th>
+          </tr>
+        </thead>
+        <tbody id="authors-tbody">
+          <tr><td colspan="5"><div class="loading"><span class="spinner"></span>Φόρτωση...</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- BOOK MODAL -->
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <h2>Νέο Βιβλίο</h2>
+    <div class="form-group">
+      <label>Τίτλος *</label>
+      <input type="text" id="book-title" placeholder="π.χ. Ζορμπάς"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>ISBN</label>
+        <input type="text" id="book-isbn" placeholder="π.χ. 978-3-16-148410-0"/>
+      </div>
+      <div class="form-group">
+        <label>Έτος Έκδοσης</label>
+        <input type="number" id="book-year" placeholder="π.χ. 1946" min="1000" max="2099"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Κατηγορία</label>
+      <input type="text" id="book-category" placeholder="π.χ. Μυθιστόρημα"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('book-modal')">Άκυρο</button>
+      <button class="btn btn-primary" onclick="saveBook()">Αποθήκευση</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTHOR MODAL -->
+<div class="modal-overlay" id="author-modal">
+  <div class="modal">
+    <h2>Νέος Συγγραφέας</h2>
+    <div class="form-group">
+      <label>Ονοματεπώνυμο *</label>
+      <input type="text" id="author-name" placeholder="π.χ. Νίκος Καζαντζάκης"/>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Εθνικότητα</label>
+        <input type="text" id="author-nationality" placeholder="π.χ. Ελληνική"/>
+      </div>
+      <div class="form-group">
+        <label>Ημερομηνία Γέννησης</label>
+        <input type="date" id="author-birthdate"/>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('author-modal')">Άκυρο</button>
+      <button class="btn btn-primary" onclick="saveAuthor()">Αποθήκευση</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Επιβεβαίωση διαγραφής</h3>
+    <p id="confirm-msg">Είσαι σίγουρος;</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Άκυρο</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Διαγραφή</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+const API = 'http://localhost:8080';
+let allBooks = [], allAuthors = [];
+let pendingDelete = null;
+
+// NAV
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'books') loadBooks();
+  else loadAuthors();
+}
+
+// TOAST
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// MODAL
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// CONFIRM
+function openConfirm(msg, fn) {
+  document.getElementById('confirm-msg').textContent = msg;
+  pendingDelete = fn;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { pendingDelete = null; document.getElementById('confirm-overlay').classList.remove('open'); }
+function confirmDelete() { if (pendingDelete) pendingDelete(); closeConfirm(); }
+
+// API
+async function apiFetch(path, options = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (res.status === 204 || options.method === 'DELETE') return null;
+  return res.json();
+}
+
+// ── BOOKS ──────────────────────────────────────────────
+async function loadBooks() {
+  const tbody = document.getElementById('books-tbody');
+  tbody.innerHTML = `<tr><td colspan="7"><div class="loading"><span class="spinner"></span>Φόρτωση...</div></td></tr>`;
+  try {
+    allBooks = await apiFetch('/books');
+    renderBooks(allBooks);
+    document.getElementById('books-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Σύνολο βιβλίων</div><div class="stat-value stat-accent">${allBooks.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Κατηγορίες</div><div class="stat-value stat-accent">${new Set(allBooks.map(b=>b.category).filter(Boolean)).size}</div></div>`;
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">⚠️</div><p>Αδυναμία σύνδεσης — τρέχει το Spring Boot;</p></div></td></tr>`;
+    toast('Σφάλμα φόρτωσης βιβλίων', 'error');
+  }
+}
+
+function renderBooks(books) {
+  const tbody = document.getElementById('books-tbody');
+  if (!books.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">📭</div><p>Δεν βρέθηκαν βιβλία</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = books.map(b => {
+    const authorsHtml = b.authors && b.authors.length
+      ? b.authors.map(a => `<span class="chip">${esc(a.name)}</span>`).join('')
+      : '<span style="color:var(--muted)">—</span>';
+    return `<tr>
+      <td><span class="badge badge-id">#${b.id}</span></td>
+      <td><strong>${esc(b.title)}</strong></td>
+      <td><span style="font-size:0.75rem;color:var(--muted)">${esc(b.isbn ?? '—')}</span></td>
+      <td>${b.category ? `<span class="badge badge-cat">${esc(b.category)}</span>` : '—'}</td>
+      <td>${b.publicationYear || '—'}</td>
+      <td><div class="authors-chips">${authorsHtml}</div></td>
+      <td><div class="actions"><button class="btn btn-danger" onclick="deleteBook(${b.id},'${esc(b.title)}')">✕</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterBooks() {
+  const q = document.getElementById('book-search').value.toLowerCase();
+  renderBooks(allBooks.filter(b =>
+    (b.title ?? '').toLowerCase().includes(q) ||
+    (b.isbn ?? '').toLowerCase().includes(q) ||
+    (b.category ?? '').toLowerCase().includes(q) ||
+    String(b.publicationYear ?? '').includes(q)
+  ));
+}
+
+function openAddBook() {
+  ['book-title','book-isbn','book-category','book-year'].forEach(id => document.getElementById(id).value = '');
+  openModal('book-modal');
+}
+
+async function saveBook() {
+  const title = document.getElementById('book-title').value.trim();
+  if (!title) { toast('Ο τίτλος είναι υποχρεωτικός', 'error'); return; }
+  const payload = {
+    title,
+    isbn: document.getElementById('book-isbn').value.trim() || null,
+    category: document.getElementById('book-category').value.trim() || null,
+    publicationYear: parseInt(document.getElementById('book-year').value) || 0
+  };
+  try {
+    await apiFetch('/books', { method: 'POST', body: JSON.stringify(payload) });
+    closeModal('book-modal');
+    toast('Το βιβλίο αποθηκεύτηκε ✓', 'success');
+    loadBooks();
+  } catch (e) { toast('Σφάλμα: ' + e.message, 'error'); }
+}
+
+function deleteBook(id, title) {
+  openConfirm(`Διαγραφή βιβλίου "${title}" (ID: ${id});`, async () => {
+    try { await apiFetch(`/books/${id}`, { method: 'DELETE' }); toast('Διαγράφηκε ✓', 'success'); loadBooks(); }
+    catch { toast('Σφάλμα διαγραφής', 'error'); }
+  });
+}
+
+// ── AUTHORS ────────────────────────────────────────────
+async function loadAuthors() {
+  const tbody = document.getElementById('authors-tbody');
+  tbody.innerHTML = `<tr><td colspan="5"><div class="loading"><span class="spinner"></span>Φόρτωση...</div></td></tr>`;
+  try {
+    allAuthors = await apiFetch('/author');
+    renderAuthors(allAuthors);
+    const nats = new Set(allAuthors.map(a=>a.nationality).filter(Boolean)).size;
+    document.getElementById('authors-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Σύνολο συγγραφέων</div><div class="stat-value stat-accent">${allAuthors.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Εθνικότητες</div><div class="stat-value stat-accent">${nats}</div></div>`;
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">⚠️</div><p>Αδυναμία σύνδεσης</p></div></td></tr>`;
+    toast('Σφάλμα φόρτωσης συγγραφέων', 'error');
+  }
+}
+
+function renderAuthors(authors) {
+  const tbody = document.getElementById('authors-tbody');
+  if (!authors.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">📭</div><p>Δεν βρέθηκαν συγγραφείς</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = authors.map(a => `<tr>
+    <td><span class="badge badge-id">#${a.id}</span></td>
+    <td><strong>${esc(a.name)}</strong></td>
+    <td>${esc(a.nationality ?? '—')}</td>
+    <td>${a.birthDate ? formatDate(a.birthDate) : '—'}</td>
+    <td><div class="actions"><button class="btn btn-danger" onclick="deleteAuthor(${a.id},'${esc(a.name)}')">✕</button></div></td>
+  </tr>`).join('');
+}
+
+function filterAuthors() {
+  const q = document.getElementById('author-search').value.toLowerCase();
+  renderAuthors(allAuthors.filter(a =>
+    (a.name ?? '').toLowerCase().includes(q) ||
+    (a.nationality ?? '').toLowerCase().includes(q)
+  ));
+}
+
+function openAddAuthor() {
+  ['author-name','author-nationality','author-birthdate'].forEach(id => document.getElementById(id).value = '');
+  openModal('author-modal');
+}
+
+async function saveAuthor() {
+  const name = document.getElementById('author-name').value.trim();
+  if (!name) { toast('Το όνομα είναι υποχρεωτικό', 'error'); return; }
+  const payload = {
+    name,
+    nationality: document.getElementById('author-nationality').value.trim() || null,
+    birthDate: document.getElementById('author-birthdate').value || null
+  };
+  try {
+    await apiFetch('/author', { method: 'POST', body: JSON.stringify(payload) });
+    closeModal('author-modal');
+    toast('Ο συγγραφέας αποθηκεύτηκε ✓', 'success');
+    loadAuthors();
+  } catch (e) { toast('Σφάλμα: ' + e.message, 'error'); }
+}
+
+function deleteAuthor(id, name) {
+  openConfirm(`Διαγραφή συγγραφέα "${name}" (ID: ${id});`, async () => {
+    try { await apiFetch(`/author/${id}`, { method: 'DELETE' }); toast('Διαγράφηκε ✓', 'success'); loadAuthors(); }
+    catch { toast('Σφάλμα διαγραφής', 'error'); }
+  });
+}
+
+// UTILS
+function esc(str) {
+  return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function formatDate(d) {
+  if (!d) return '—';
+  if (Array.isArray(d)) { const [y,m,day] = d; return `${String(day).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`; }
+  return new Date(d).toLocaleDateString('el-GR');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); }));
+document.getElementById('confirm-overlay').addEventListener('click', e => { if (e.target===document.getElementById('confirm-overlay')) closeConfirm(); });
+
+loadBooks();
+</script>
+</body>
+</html>
